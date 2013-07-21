@@ -252,30 +252,52 @@ void visitGCRoots(void (*Visitor)(void **Root, const void *Meta)) {
 }
 ```
 
-## About the shadow stack <a name="about-the-shadow-stack"></a>
+## シャドースタックについて <a name="about-the-shadow-stack"></a>
 
 Unlike many GC algorithms which rely on a cooperative code generator to compile stack maps, this algorithm carefully maintains a linked list of stack roots [Henderson2002]. This so-called “shadow stack” mirrors the machine stack. Maintaining this data structure is slower than using a stack map compiled into the executable as constant data, but has a significant portability advantage because it requires no special support from the target code generator, and does not require tricky platform-specific code to crawl the machine stack.
 
+スタックマップをコンパイルするための協調コードジェネレーターに頼る多くのGCアルゴリズムとは異なり、このアルゴリズムでは、慎重にスタック根のリンクリストを保持[Henderson2002]。このいわゆる"影のスタックは"マシンスタックを反映しています。このデータ構造を維持することは、定数データとして実行ファイルにコンパイルスタックマップを使用するよりも遅くなりますが、それはターゲット·コード·ジェネレータからの特別な支援を必要としないため、大幅な移植性の優位性を持っており、マシンをクロールするトリッキーなプラットフォーム固有のコードを必要としませんスタック。
+
 The tradeoff for this simplicity and portability is:
+
+このシンプルさと可搬性のためのトレードオフは、次のとおりです:
 
 High overhead per function call.
 Not thread-safe.
 Still, it’s an easy way to get started. After your compiler and runtime are up and running, writing a plugin will allow you to take advantage of more advanced GC features of LLVM in order to improve performance.
 
+
+関数呼び出しごとの高いオーバーヘッド。
+スレッド·セーフではない。
+それでも、始めるための簡単な方法です。あなたのコンパイラとランタイムが起動して、プラグインを書いて、実行すると、パフォーマンスを向上させるために、あなたはLLVMのより高度なGCの機能を利用することができます後。
+
 ## IR 機能 <a name="ir-features"></a>
 
 This section describes the garbage collection facilities provided by the LLVM intermediate representation. The exact behavior of these IR features is specified by the binary interface implemented by a code generation plugin, not by this document.
 
+このセクションでは、LLVM中間表現が提供するガベージコレクションの機能について説明します。これらのIR機能の正確な動作はしない、この文書によって、コード生成プラグインによって実装バイナリインターフェイスによって指定されます。
+
 These facilities are limited to those strictly necessary; they are not intended to be a complete interface to any garbage collector. A program will need to interface with the GC library using the facilities provided by that program.
+
+これらの機能は、厳密に必要なものに限られ、それらは任意のガーベジコレクタに完全なインタフェースであることを意図するものではない。プログラムは、そのプログラムが提供する機能を使用してGCライブラリとのインターフェイスにする必要があります。
 
 ## Specifying GC code generation: gc "..."  <a name="specifying-gc-code-generation-gc"></a>
 
+```
 define ty @name(...) gc "name" { ...
+```
+
 The gc function attribute is used to specify the desired GC style to the compiler. Its programmatic equivalent is the setGC method of Function.
+
+GC関数属性はコンパイラに所望のGCスタイルを指定するために使用される。そのプログラム的同等機能のsetGCメソッドです。
 
 Setting gc "name" on a function triggers a search for a matching code generation plugin “name”; it is that plugin which defines the exact nature of the code generated to support GC. If none is found, the compiler will raise an error.
 
+機能にGCの"名"を設定すると、一致するコード生成プラグイン"名"を検索をトリガし、それはGCをサポートするために、生成されたコードの正確な性質を定義するプラグインです。見つからなかった場合、コンパイラはエラーを発生させます。
+
 Specifying the GC style on a per-function basis allows LLVM to link together programs that use different garbage collection algorithms (or none at all).
+
+関数単位でGCのスタイルを指定すると、LLVMが別ガベージコレクションアルゴリズム（またはまったくなし）を使用したプログラムを一緒にリンクすることができます。
 
 ## Identifying GC roots on the stack: llvm.gcroot <a name="gcroot"></a>
 
