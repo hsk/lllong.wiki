@@ -169,21 +169,41 @@ To help with several of these tasks (those indicated with a *), LLVM includes a 
 
 ## In your compiler  <a name="in-your-compiler"></a>
 
+コンパイラ内の呼び出し
+
 To turn the shadow stack on for your functions, first call:
 
+あなたの機能のためにシャドウスタックをオンにするには、最初の呼び出し：
+
+```
 F.setGC("shadow-stack");
+```
+
 for each function your compiler emits. Since the shadow stack is built into LLVM, you do not need to load a plugin.
+
+関数ごとにコンパイラが発行します。シャドウスタックはLLVMに組み込まれているので、プラグインをロードする必要はありません。
 
 Your compiler must also use @llvm.gcroot as documented. Don’t forget to create a root for each intermediate value that is generated when evaluating an expression. In h(f(), g()), the result of f() could easily be collected if evaluating g() triggers a collection.
 
+ドキュメント化されているように、コンパイラも @llvm.gcroot を使わなければなりません。式を評価するときに生成され、それぞれの中間値のルートを作成することを忘れないでください。
+
+g() の評価時のコレクションをトリガーする場合、h(f(), g())では、f()の結果を簡単に収集することができる。
+
 There’s no need to use @llvm.gcread and @llvm.gcwrite over plain load and store for now. You will need them when switching to a more advanced GC.
+
+現在のところプレーンロードとストア経由で @llvm.gcwrite と @llvm.gcread を使用する必要はありません。より高度なGCに切り替えるときには、必要になります。
 
 ## In your runtime  <a name="in-your-runtime"></a>
 
+ランタイム内の呼び出し
+
 The shadow stack doesn’t imply a memory allocation algorithm. A semispace collector or building atop malloc are great places to start, and can be implemented with very little code.
+
+シャドウスタックは、メモリ割り当てアルゴリズムを意味するものではありません。 セミスペースコレクタまたはmallocの始めのビルドは開始するのに最適な場所で、とても小さいコードで実装できます。
 
 When it comes time to collect, however, your runtime needs to traverse the stack roots, and for this it needs to integrate with the shadow stack. Luckily, doing so is very simple. (This code is heavily commented to help you understand the data structure, but there are only 20 lines of meaningful code.)
 
+```
 /// @brief The map for a single function's stack frame.  One of these is
 ///        compiled as constant data into the executable for each function.
 ///
@@ -230,6 +250,7 @@ void visitGCRoots(void (*Visitor)(void **Root, const void *Meta)) {
       Visitor(&R->Roots[i], NULL);
   }
 }
+```
 
 ## About the shadow stack <a name="about-the-shadow-stack"></a>
 
