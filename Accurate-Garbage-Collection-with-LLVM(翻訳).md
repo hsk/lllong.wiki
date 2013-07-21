@@ -21,19 +21,38 @@
     - [Emitting assembly code: GCMetadataPrinter](#emitting-assembly-code-gcmetadataprinter)
 - [参考文献](#references)
 
-## Introduction <a name="introduction"></a>
+## イントロダクション <a name="introduction"></a>
 
 Garbage collection is a widely used technique that frees the programmer from having to know the lifetimes of heap objects, making software easier to produce and maintain. Many programming languages rely on garbage collection for automatic memory management. There are two primary forms of garbage collection: conservative and accurate.
+ガーベジ・コレクションは、ソフトウェアを生産し維持するのにより簡単にして、山のようなオブジェクトの一生を知らなければならないことからプログラマを解放する、広く用いられている技術です。
+多くのプログラミング言語が自動メモリ管理用ガーベジ・コレクションに依存しています。
+ガーベジ・コレクションの2つの主要な形式があります:保守的GCと正確なGCです。
+
 
 Conservative garbage collection often does not require any special support from either the language or the compiler: it can handle non-type-safe programming languages (such as C/C++) and does not require any special information from the compiler. The Boehm collector is an example of a state-of-the-art conservative collector.
 
+保守的なガーベジ・コレクションは、とくに言語やコンパイラのいずれかからも特別な支援を要求しません:
+そしてタイプ安全ではないプログラミング言語(C/C++のような)を扱うことができ、コンパイラーからの特別の情報を必要としません。
+Boehmコレクターは最先端技術の保守的なコレクターの例です。
+
 Accurate garbage collection requires the ability to identify all pointers in the program at run-time (which requires that the source-language be type-safe in most cases). Identifying pointers at run-time requires compiler support to locate all places that hold live pointer variables at run-time, including the processor stack and registers.
+
+正確なガーベジ・コレクションは、ランタイム(それはソース言語がほとんどの場合タイプ安全であることを必要とする)がプログラム中のポインタをすべて識別する事を要求します。
+ランタイムでポインタを識別するということは、処理系のスタックおよびレジスタを含むランタイム内のポインタ変数を保持する場所をすべて見つけることをコンパイラにサポートする事を要求するという事です。
 
 Conservative garbage collection is attractive because it does not require any special compiler support, but it does have problems. In particular, because the conservative garbage collector cannot know that a particular word in the machine is a pointer, it cannot move live objects in the heap (preventing the use of compacting and generational GC algorithms) and it can occasionally suffer from memory leaks due to integer values that happen to point to objects in the program. In addition, some aggressive compiler transformations can break conservative garbage collectors (though these seem rare in practice).
 
+特別なコンパイラの支援を必要としないので、保守的なガーベジ・コレクションは魅力的です。しかし、問題があります。
+メモリ上のあるのワードがポインタであることを保守的なGCは知ることができないので、それは特にメモリ上(圧縮および世代のGCのアルゴリズムの使用を防いで)の実オブジェクトを移動させることができません。また、保守的GCでは時々偶然プログラム中のオブジェクトを指す整数値によりメモリリークする場合があります。
+さらに、いくつかのアグレッシブなコンパイラでは保守的なGC(これらは実際まれではあるけど)を破壊してしまいます。
+
 Accurate garbage collectors do not suffer from any of these problems, but they can suffer from degraded scalar optimization of the program. In particular, because the runtime must be able to identify and update all pointers active in the program, some optimizations are less effective. In practice, however, the locality and performance benefits of using aggressive garbage collection techniques dominates any low-level losses.
 
+正確なGCは、これらの問題に悩まされることはありませんが、プログラムのスカラ最適化で悩まされる事があります。ランタイムは、プログラム内のアクティブなすべてのポインタを識別し、更新することができなければならないので、いくつかの最適化はあまり効果的ではありません。しかし、実際には、積極的なGC技術を用いた局所性およびパフォーマンスの利点は、任意の低レベルの欠点を上回ります。
+
 This document describes the mechanisms and interfaces provided by LLVM to support accurate garbage collection.
+
+このドキュメントでは、正確なGCをサポートするために、LLVMによって提供されるメカニズムとインタフェースを記述します。
 
 ## ゴールおよび非ゴール <a name="goals-and-non-goals"></a>
 
