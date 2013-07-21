@@ -1,27 +1,27 @@
 # Accurate Garbage Collection with LLVM(翻訳)
 
-- Introduction
-    - Goals and non-goals
-- Getting started
-    - In your compiler
-    - In your runtime
-    - About the shadow stack
-- IR features
-    - Specifying GC code generation: gc "..."
-    - Identifying GC roots on the stack: llvm.gcroot
-    - Reading and writing references in the heap
-        - Write barrier: llvm.gcwrite
-        - Read barrier: llvm.gcread
-- Implementing a collector plugin
-    - Overview of available features
-    - Computing stack maps
-    - Initializing roots to null: InitRoots
-    - Custom lowering of intrinsics: CustomRoots, CustomReadBarriers, and CustomWriteBarriers
-    - Generating safe points: NeededSafePoints
-    - Emitting assembly code: GCMetadataPrinter
-- References
+- [イントロダクション](#introduction)
+    - [Goals and non-goals](#goals-and-non-goals)
+- [Getting started](#getting-started)
+    - [In your compiler](#in-your-compiler)
+    - [In your runtime](#in-your-runtime)
+    - [About the shadow stack](#about-the-shadow-stack)
+- [IR features](#ir-features)
+    - [Specifying GC code generation: gc "..."](#specifying-gc-code-generation-gc)
+    - [Identifying GC roots on the stack: llvm.gcroot](#gcroot)
+    - [Reading and writing references in the heap](#reading-and-writing-references-in-the-heap)
+        - [Write barrier: llvm.gcwrite](#write-barrier-llvm-gcwrite)
+        - [Read barrier: llvm.gcread](#read-barrier-llvm-gcread)
+- [Implementing a collector plugin](#implementing-a-collector-plugin)
+    - [Overview of available features](#overview-of-available-features)
+    - [Computing stack maps](#computing-stack-maps)
+    - [Initializing roots to null: InitRoots](#initializing-roots-to-null-initRoots)
+    - [Custom lowering of intrinsics: CustomRoots, CustomReadBarriers, and CustomWriteBarriers](#custom-lowering-of-intrinsics-customroots-customreadbarriers-and-customwritebarriers)
+    - [Generating safe points: NeededSafePoints](#generating-safe-points-neededsafepoints)
+    - [Emitting assembly code: GCMetadataPrinter](#emitting-assembly-code-gcmetadataprinter)
+- [参考文献](#references)
 
-# Introduction
+## Introduction <a name="introduction"></a>
 
 Garbage collection is a widely used technique that frees the programmer from having to know the lifetimes of heap objects, making software easier to produce and maintain. Many programming languages rely on garbage collection for automatic memory management. There are two primary forms of garbage collection: conservative and accurate.
 
@@ -35,7 +35,7 @@ Accurate garbage collectors do not suffer from any of these problems, but they c
 
 This document describes the mechanisms and interfaces provided by LLVM to support accurate garbage collection.
 
-# Goals and non-goals
+## Goals and non-goals <a name="goals-and-non-goals"></a>
 
 LLVM’s intermediate representation provides garbage collection intrinsics that offer support for a broad class of collector models. For instance, the intrinsics permit:
 
@@ -64,7 +64,7 @@ The functions used by the program to allocate memory, trigger a collection, etc.
 Computation or compilation of type maps, or registration of them with the runtime. These are used to crawl the heap for object references.
 In general, LLVM’s support for GC does not include features which can be adequately addressed with other features of the IR and does not specify a particular binary interface. On the plus side, this means that you should be able to integrate LLVM with an existing runtime. On the other hand, it leaves a lot of work for the developer of a novel language. However, it’s easy to get started quickly and scale up to a more sophisticated implementation as your compiler matures.
 
-# Getting started
+## Getting started  <a name="getting-started"></a>
 Using a GC with LLVM implies many things, for example:
 
 Write a runtime library or find an existing one which implements a GC heap.
@@ -88,7 +88,7 @@ Load the plugin into the compiler. Use llc -load or link the plugin statically w
 Link program executables with the runtime.
 To help with several of these tasks (those indicated with a *), LLVM includes a highly portable, built-in ShadowStack code generator. It is compiled into llc and works even with the interpreter and C backends.
 
-# In your compiler
+## In your compiler  <a name="in-your-compiler"></a>
 
 To turn the shadow stack on for your functions, first call:
 
@@ -99,7 +99,7 @@ Your compiler must also use @llvm.gcroot as documented. Don’t forget to create
 
 There’s no need to use @llvm.gcread and @llvm.gcwrite over plain load and store for now. You will need them when switching to a more advanced GC.
 
-# In your runtime
+## In your runtime  <a name="in-your-runtime"></a>
 
 The shadow stack doesn’t imply a memory allocation algorithm. A semispace collector or building atop malloc are great places to start, and can be implemented with very little code.
 
@@ -152,7 +152,7 @@ void visitGCRoots(void (*Visitor)(void **Root, const void *Meta)) {
   }
 }
 
-# About the shadow stack
+## About the shadow stack <a name="about-the-shadow-stack"></a>
 
 Unlike many GC algorithms which rely on a cooperative code generator to compile stack maps, this algorithm carefully maintains a linked list of stack roots [Henderson2002]. This so-called “shadow stack” mirrors the machine stack. Maintaining this data structure is slower than using a stack map compiled into the executable as constant data, but has a significant portability advantage because it requires no special support from the target code generator, and does not require tricky platform-specific code to crawl the machine stack.
 
@@ -162,13 +162,13 @@ High overhead per function call.
 Not thread-safe.
 Still, it’s an easy way to get started. After your compiler and runtime are up and running, writing a plugin will allow you to take advantage of more advanced GC features of LLVM in order to improve performance.
 
-# IR features
+## IR features <a name="ir-features"></a>
 
 This section describes the garbage collection facilities provided by the LLVM intermediate representation. The exact behavior of these IR features is specified by the binary interface implemented by a code generation plugin, not by this document.
 
 These facilities are limited to those strictly necessary; they are not intended to be a complete interface to any garbage collector. A program will need to interface with the GC library using the facilities provided by that program.
 
-# Specifying GC code generation: gc "..."
+## Specifying GC code generation: gc "..."  <a name="specifying-gc-code-generation-gc"></a>
 
 define ty @name(...) gc "name" { ...
 The gc function attribute is used to specify the desired GC style to the compiler. Its programmatic equivalent is the setGC method of Function.
@@ -177,7 +177,7 @@ Setting gc "name" on a function triggers a search for a matching code generation
 
 Specifying the GC style on a per-function basis allows LLVM to link together programs that use different garbage collection algorithms (or none at all).
 
-# Identifying GC roots on the stack: llvm.gcroot
+## Identifying GC roots on the stack: llvm.gcroot <a name="gcroot"></a>
 
 ```
 void @llvm.gcroot(i8** %ptrloc, i8* %metadata)
@@ -230,7 +230,7 @@ CodeBlock:
    ...
 ```
 
-# Reading and writing references in the heap
+## Reading and writing references in the heap <a name="reading-and-writing-references-in-the-heap"></a>
 
 Some collectors need to be informed when the mutator (the program that needs garbage collection) either reads a pointer from or writes a pointer to a field of a heap object. The code fragments inserted at these points are called read barriers and write barriers, respectively. The amount of code that needs to be executed is usually quite small and not on the critical path of any computation, so the overall performance impact of the barrier is tolerable.
 
@@ -252,14 +252,14 @@ LLVM does not enforce this relationship between the object and derived pointer (
 
 The use of these intrinsics is naturally optional if the target GC does require the corresponding barrier. Such a GC plugin will replace the intrinsic calls with the corresponding load or store instruction if they are used.
 
-# Write barrier: llvm.gcwrite
+## Write barrier: llvm.gcwrite <a name="write-barrier-llvm-gcwrite"></a>
 
 void @llvm.gcwrite(i8* %value, i8* %object, i8** %derived)
 For write barriers, LLVM provides the llvm.gcwrite intrinsic function. It has exactly the same semantics as a non-volatile store to the derived pointer (the third argument). The exact code generated is specified by a compiler plugin.
 
 Many important algorithms require write barriers, including generational and concurrent collectors. Additionally, write barriers could be used to implement reference counting.
 
-# Read barrier: llvm.gcread
+## Read barrier: llvm.gcread <a name="read-barrier-llvm-gcread"></a>
 
 ```
 i8* @llvm.gcread(i8* %object, i8** %derived)
@@ -269,7 +269,7 @@ For read barriers, LLVM provides the llvm.gcread intrinsic function. It has exac
 
 Read barriers are needed by fewer algorithms than write barriers, and may have a greater performance impact since pointer reads are more frequent than writes.
 
-# Implementing a collector plugin
+# Implementing a collector plugin <a name="implementing-a-collector-plugin"></a>
 
 User code specifies which GC code generation to use with the gc function attribute or, equivalently, with the setGC method of Function.
 
@@ -330,7 +330,7 @@ $ llvm-as < sample.ll | llc -load=MyGC.so
 
 It is also possible to statically link the collector plugin into tools, such as a language-specific compiler front-end.
 
-# Overview of available features
+## Overview of available features <a name="overview-of-available-features"></a>
 
 GCStrategy provides a range of features through which a plugin may do useful work. Some of these are callbacks, some are algorithms that can be enabled, disabled, or customized. This matrix summarizes the supported (and planned) features and correlates them with the collection techniques which typically require them.
 
@@ -375,7 +375,7 @@ Concurrent
 In this technique, the mutator and the collector run concurrently, with the goal of eliminating pause times. In a cooperative collector, the mutator further aids with collection should a pause occur, allowing collection to take advantage of multiprocessor hosts. The “stop the world” problem of threaded collectors is generally still present to a limited extent. Sophisticated marking algorithms are necessary. Read barriers may be necessary.
 As the matrix indicates, LLVM’s garbage collection infrastructure is already suitable for a wide variety of collectors, but does not currently extend to multithreaded programs. This will be added in the future as there is interest.
 
-# Computing stack maps
+## Computing stack maps <a name="computing-stack-maps"></a>
 
 LLVM automatically computes a stack map. One of the most important features of a GCStrategy is to compile this information into the executable in the binary representation expected by the runtime library.
 
@@ -411,7 +411,7 @@ for (iterator I = begin(), E = end(); I != E; ++I) {
 
 If the llvm.gcroot intrinsic is eliminated before code generation by a custom lowering pass, LLVM will compute an empty stack map. This may be useful for collector plugins which implement reference counting or a shadow stack.
 
-# Initializing roots to null: InitRoots
+## Initializing roots to null: InitRoots <a name="initializing-roots-to-null-nitRoots"></a>
 
 ```
 MyGC::MyGC() {
@@ -423,7 +423,7 @@ When set, LLVM will automatically initialize each root to null upon entry to the
 
 Since LLVM does not yet compute liveness information, there is no means of distinguishing an uninitialized stack root from an initialized one. Therefore, this feature should be used by all GC plugins. It is enabled by default.
 
-# Custom lowering of intrinsics: CustomRoots, CustomReadBarriers, and CustomWriteBarriers
+## Custom lowering of intrinsics: CustomRoots, CustomReadBarriers, and CustomWriteBarriers <a name="custom-lowering-of-intrinsics-customroots-customreadbarriers-and-customwritebarriers"></a>
 
 For GCs which use barriers or unusual treatment of stack roots, these flags allow the collector to perform arbitrary transformations of the LLVM IR:
 
@@ -491,7 +491,7 @@ bool MyGC::performCustomLowering(Function &F) {
 }
 ```
 
-# Generating safe points: NeededSafePoints
+## Generating safe points: NeededSafePoints <a name="generating-safe-points-neededsafepoints"></a>
 
 LLVM can compute four kinds of safe points:
 
@@ -537,7 +537,7 @@ Threaded programs generally require Loop safe points to guarantee that the appli
 
 Threaded collectors may also require Return and PreCall safe points to implement “stop the world” techniques using self-modifying code, where it is important that the program not exit the function without reaching a safe point (because only the topmost function has been patched).
 
-# Emitting assembly code: GCMetadataPrinter
+## Emitting assembly code: GCMetadataPrinter <a name="emitting-assembly-code-gcmetadataprinter"></a>
 
 LLVM allows a plugin to print arbitrary assembly code before and after the rest of a module’s assembly code. At the end of the module, the GC can compile the LLVM stack map into assembly code. (At the beginning, this information is not yet computed.)
 
@@ -669,7 +669,7 @@ void MyGCPrinter::finishAssembly(std::ostream &OS, AsmPrinter &AP,
 }
 ```
 
-# References
+# References <a name="references"></a>
 
 [Appel89] Runtime Tags Aren’t Necessary. Andrew W. Appel. Lisp and Symbolic Computation 19(7):703-705, July 1989.
 
