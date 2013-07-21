@@ -12,8 +12,8 @@
     - [Reading and writing references in the heap](#reading-and-writing-references-in-the-heap)
         - [Write barrier: llvm.gcwrite](#write-barrier-llvm-gcwrite)
         - [Read barrier: llvm.gcread](#read-barrier-llvm-gcread)
-- [Implementing a collector plugin](#implementing-a-collector-plugin)
-    - [Overview of available features](#overview-of-available-features)
+- [GCプラグインの実装](#implementing-a-collector-plugin)
+    - [利用可能な機能の概要](#overview-of-available-features)
     - [Computing stack maps](#computing-stack-maps)
     - [Initializing roots to null: InitRoots](#initializing-roots-to-null-initRoots)
     - [Custom lowering of intrinsics: CustomRoots, CustomReadBarriers, and CustomWriteBarriers](#custom-lowering-of-intrinsics-customroots-customreadbarriers-and-customwritebarriers)
@@ -116,7 +116,7 @@ In general, LLVM’s support for GC does not include features which can be adequ
 計算やランタイムと型マップ、またはそれらの登録のコンパイル。これらはオブジェクト参照のヒープをクロールするために使用されます。
 一般的には、GCのためにLLVMのサポートは十分にIRの他の機能で対処することができ、特定のバイナリインタフェースが指定されていない機能が含まれていません。プラス側では、これを使用すると、既存のランタイムとLLVMを統合することができる必要があることを意味します。一方、新規な言語の開発者が多くの作業を残す。しかし、それはすぐに開始され、あなたのコンパイラが成熟するにつれて、より洗練された実装にスケールアップするために簡単です。
 
-## Getting started  <a name="getting-started"></a>
+## 始めよう  <a name="getting-started"></a>
 
 Using a GC with LLVM implies many things, for example:
 
@@ -262,7 +262,7 @@ High overhead per function call.
 Not thread-safe.
 Still, it’s an easy way to get started. After your compiler and runtime are up and running, writing a plugin will allow you to take advantage of more advanced GC features of LLVM in order to improve performance.
 
-## IR features <a name="ir-features"></a>
+## IR 機能 <a name="ir-features"></a>
 
 This section describes the garbage collection facilities provided by the LLVM intermediate representation. The exact behavior of these IR features is specified by the binary interface implemented by a code generation plugin, not by this document.
 
@@ -369,7 +369,7 @@ For read barriers, LLVM provides the llvm.gcread intrinsic function. It has exac
 
 Read barriers are needed by fewer algorithms than write barriers, and may have a greater performance impact since pointer reads are more frequent than writes.
 
-# Implementing a collector plugin <a name="implementing-a-collector-plugin"></a>
+# GCプラグインの実装 <a name="implementing-a-collector-plugin"></a>
 
 User code specifies which GC code generation to use with the gc function attribute or, equivalently, with the setGC method of Function.
 
@@ -430,7 +430,7 @@ $ llvm-as < sample.ll | llc -load=MyGC.so
 
 It is also possible to statically link the collector plugin into tools, such as a language-specific compiler front-end.
 
-## Overview of available features <a name="overview-of-available-features"></a>
+## 利用可能な機能の概要 <a name="overview-of-available-features"></a>
 
 GCStrategy provides a range of features through which a plugin may do useful work. Some of these are callbacks, some are algorithms that can be enabled, disabled, or customized. This matrix summarizes the supported (and planned) features and correlates them with the collection techniques which typically require them.
 
@@ -769,7 +769,7 @@ void MyGCPrinter::finishAssembly(std::ostream &OS, AsmPrinter &AP,
 }
 ```
 
-# References <a name="references"></a>
+# 参考文献 <a name="references"></a>
 
 [Appel89] Runtime Tags Aren’t Necessary. Andrew W. Appel. Lisp and Symbolic Computation 19(7):703-705, July 1989.
 
