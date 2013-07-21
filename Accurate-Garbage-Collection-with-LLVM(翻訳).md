@@ -33,16 +33,16 @@ Conservative garbage collection often does not require any special support from 
 
 保守的なガーベジ・コレクションは、とくに言語やコンパイラのいずれかからも特別な支援を要求しません:
 そしてタイプ安全ではないプログラミング言語(C/C++のような)を扱うことができ、コンパイラーからの特別の情報を必要としません。
-Boehmコレクターは最先端技術の保守的なコレクターの例です。
+[Boehm GC](http://www.hpl.hp.com/personal/Hans_Boehm/gc/)は最先端技術の保守的なコレクターの例です。
 
 Accurate garbage collection requires the ability to identify all pointers in the program at run-time (which requires that the source-language be type-safe in most cases). Identifying pointers at run-time requires compiler support to locate all places that hold live pointer variables at run-time, including the processor stack and registers.
 
-正確なガーベジ・コレクションは、ランタイム(それはソース言語がほとんどの場合タイプ安全であることを必要とする)がプログラム中のポインタをすべて識別する事を要求します。
-ランタイムでポインタを識別するということは、処理系のスタックおよびレジスタを含むランタイム内のポインタ変数を保持する場所をすべて見つけることをコンパイラにサポートする事を要求するという事です。
+正確なガーベジコレクションは、ランタイム(それはソース言語がほとんどの場合タイプ安全であることを必要とする)がプログラム中のポインタをすべて識別する事を要求します。
+ランタイムでポインタを識別するということは、[処理系のスタックおよびレジスタ](#gcroot)を含むランタイム内のポインタ変数を保持する場所をすべて見つけることをコンパイラにサポートする事を要求するという事です。
 
 Conservative garbage collection is attractive because it does not require any special compiler support, but it does have problems. In particular, because the conservative garbage collector cannot know that a particular word in the machine is a pointer, it cannot move live objects in the heap (preventing the use of compacting and generational GC algorithms) and it can occasionally suffer from memory leaks due to integer values that happen to point to objects in the program. In addition, some aggressive compiler transformations can break conservative garbage collectors (though these seem rare in practice).
 
-特別なコンパイラの支援を必要としないので、保守的なガーベジ・コレクションは魅力的です。しかし、問題があります。
+特別なコンパイラの支援を必要としないので、保守的なガーベジコレクションは魅力的ですが、いくつか問題があります。
 メモリ上のあるのワードがポインタであることを保守的なGCは知ることができないので、それは特にメモリ上(圧縮および世代のGCのアルゴリズムの使用を防いで)の実オブジェクトを移動させることができません。また、保守的GCでは時々偶然プログラム中のオブジェクトを指す整数値によりメモリリークする場合があります。
 さらに、いくつかのアグレッシブなコンパイラでは保守的なGC(これらは実際まれではあるけど)を破壊してしまいます。
 
@@ -58,6 +58,8 @@ This document describes the mechanisms and interfaces provided by LLVM to suppor
 
 LLVM’s intermediate representation provides garbage collection intrinsics that offer support for a broad class of collector models. For instance, the intrinsics permit:
 
+LLVMの中間表現は、コレクタモデルの広範なクラスのサポートを提供し、ガベージコレクションの組み込み関数が用意されています。例えば、以下の組み込み関数が可能です：
+
 - semi-space collectors
 - mark-sweep collectors
 - generational collectors
@@ -66,25 +68,56 @@ LLVM’s intermediate representation provides garbage collection intrinsics that
 - concurrent collectors
 - cooperative collectors
 
+- セミスペースコレクタ
+- マークスイープコレクタ
+- 世代別コレクタ
+- 参照カウント
+- インクリメンタルコレクタ
+- コンカレント(同時)コレクタ
+- コーアペラティブ(協力的)コレクタ
+
 We hope that the primitive support built into the LLVM IR is sufficient to support a broad class of garbage collected languages including Scheme, ML, Java, C#, Perl, Python, Lua, Ruby, other scripting languages, and more.
+
+我々はLLVM IRに組み込まれたプリミティブサポートが Scheme、ML、Java、C＃、Perl、Python、Lua、ルビーや、その他のスクリプト言語、および多くのGC言語の広範なクラスをサポートするのに十分であることを願っています。
 
 However, LLVM does not itself provide a garbage collector — this should be part of your language’s runtime library. LLVM provides a framework for compile time code generation plugins. The role of these plugins is to generate code and data structures which conforms to the binary interface specified by the runtime library. This is similar to the relationship between LLVM and DWARF debugging info, for example. The difference primarily lies in the lack of an established standard in the domain of garbage collection — thus the plugins.
 
+しかし、LLVM自体はGCを提供していません。 - GCはあなたの言語のランタイムライブラリの一部である必要があります。 LLVMは、コンパイル時のコード生成プラグインのフレームワークを提供します。これらのプラグインの役割は、ランタイムライブラリによって指定されたバイナリインタフェースに適合するコードおよびデータ構造を生成することです。これは、例えば、LLVMとDWARFデバッグ情報との関係に似ています。こうしたプラグインの違いは、主に、GCのドメインで確立された標準の欠如にあります。
+
 The aspects of the binary interface with which LLVM’s GC support is concerned are:
 
-Creation of GC-safe points within code where collection is allowed to execute safely.
-Computation of the stack map. For each safe point in the code, object references within the stack frame must be identified so that the collector may traverse and perhaps update them.
-Write barriers when storing object references to the heap. These are commonly used to optimize incremental scans in generational collectors.
-Emission of read barriers when loading object references. These are useful for interoperating with concurrent collectors.
+LLVMのGCのサポートが関係するバイナリインタフェースの特徴は、以下のとおりです:
+
+- Creation of GC-safe points within code where collection is allowed to execute safely.
+- Computation of the stack map. For each safe point in the code, object references within the stack frame must be identified so that the collector may traverse and perhaps update them.
+- Write barriers when storing object references to the heap. These are commonly used to optimize incremental scans in generational collectors.
+- Emission of read barriers when loading object references. These are useful for interoperating with concurrent collectors.
+
+- コレクションを安全に実行することが許可されているコード内のGC-セーフポイントの作成。
+- スタックマップの計算。コード内の各安全なポイントについては、スタックフレーム内のオブジェクトの参照は、コレクタが横断し、おそらくそれらを更新することができるように識別される必要があります。
+- ヒープへのオブジェクト参照を格納する際の障壁を書く。これらは一般に、世代コレクタに増分スキャンを最適化するために使用される。
+- オブジェクト参照をロードする際の障壁を読み取るの発光。これらは同時コレクターと相互運用する場合に便利です。
+
 There are additional areas that LLVM does not directly address:
 
-Registration of global roots with the runtime.
-Registration of stack map entries with the runtime.
-The functions used by the program to allocate memory, trigger a collection, etc.
+LLVMが直接扱っていない追加の領域があります。
+
+- Registration of global roots with the runtime.
+- Registration of stack map entries with the runtime.
+- The functions used by the program to allocate memory, trigger a collection, etc.
+
+- ランタイムを持つグローバルルートの登録。
+- ランタイムとスタックマップエントリの登録。
+- メモリを割り当てるためのプログラムで使用される機能には、コレクションのトリガ、など
+
 Computation or compilation of type maps, or registration of them with the runtime. These are used to crawl the heap for object references.
 In general, LLVM’s support for GC does not include features which can be adequately addressed with other features of the IR and does not specify a particular binary interface. On the plus side, this means that you should be able to integrate LLVM with an existing runtime. On the other hand, it leaves a lot of work for the developer of a novel language. However, it’s easy to get started quickly and scale up to a more sophisticated implementation as your compiler matures.
 
+計算やランタイムと型マップ、またはそれらの登録のコンパイル。これらはオブジェクト参照のヒープをクロールするために使用されます。
+一般的には、GCのためにLLVMのサポートは十分にIRの他の機能で対処することができ、特定のバイナリインタフェースが指定されていない機能が含まれていません。プラス側では、これを使用すると、既存のランタイムとLLVMを統合することができる必要があることを意味します。一方、新規な言語の開発者が多くの作業を残す。しかし、それはすぐに開始され、あなたのコンパイラが成熟するにつれて、より洗練された実装にスケールアップするために簡単です。
+
 ## Getting started  <a name="getting-started"></a>
+
 Using a GC with LLVM implies many things, for example:
 
 Write a runtime library or find an existing one which implements a GC heap.
