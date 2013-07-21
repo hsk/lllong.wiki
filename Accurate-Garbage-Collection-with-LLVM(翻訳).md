@@ -2,7 +2,7 @@
 
 - [イントロダクション](#introduction)
     - [ゴールおよび非ゴール](#goals-and-non-goals)
-- [はじめよう](#getting-started)
+- [はじめに](#getting-started)
     - [コンパイラ中](#in-your-compiler)
     - [ランタイム内](#in-your-runtime)
     - [シャドースタックについて](#about-the-shadow-stack)
@@ -116,7 +116,7 @@ In general, LLVM’s support for GC does not include features which can be adequ
 計算やランタイムと型マップ、またはそれらの登録のコンパイル。これらはオブジェクト参照のヒープをクロールするために使用されます。
 一般的には、GCのためにLLVMのサポートは十分にIRの他の機能で対処することができ、特定のバイナリインタフェースが指定されていない機能が含まれていません。プラス側では、これを使用すると、既存のランタイムとLLVMを統合することができる必要があることを意味します。一方、新規な言語の開発者が多くの作業を残す。しかし、それはすぐに開始され、あなたのコンパイラが成熟するにつれて、より洗練された実装にスケールアップするために簡単です。
 
-## 始めよう  <a name="getting-started"></a>
+## はじめに <a name="getting-started"></a>
 
 Using a GC with LLVM implies many things, for example:
 
