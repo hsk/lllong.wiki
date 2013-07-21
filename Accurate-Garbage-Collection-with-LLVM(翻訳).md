@@ -24,6 +24,7 @@
 ## イントロダクション <a name="introduction"></a>
 
 Garbage collection is a widely used technique that frees the programmer from having to know the lifetimes of heap objects, making software easier to produce and maintain. Many programming languages rely on garbage collection for automatic memory management. There are two primary forms of garbage collection: conservative and accurate.
+
 ガーベジ・コレクションは、ソフトウェアを生産し維持するのにより簡単にして、山のようなオブジェクトの一生を知らなければならないことからプログラマを解放する、広く用いられている技術です。
 多くのプログラミング言語が自動メモリ管理用ガーベジ・コレクションに依存しています。
 ガーベジ・コレクションの2つの主要な形式があります:保守的GCと正確なGCです。
