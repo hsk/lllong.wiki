@@ -659,11 +659,15 @@ Threaded programs generally require Loop safe points to guarantee that the appli
 
 Threaded collectors may also require Return and PreCall safe points to implement “stop the world” techniques using self-modifying code, where it is important that the program not exit the function without reaching a safe point (because only the topmost function has been patched).
 
-## Emitting assembly code: GCMetadataPrinter <a name="emitting-assembly-code-gcmetadataprinter"></a>
+## アセンブリコードの発行: GCMetadataPrinter <a name="emitting-assembly-code-gcmetadataprinter"></a>
 
 LLVM allows a plugin to print arbitrary assembly code before and after the rest of a module’s assembly code. At the end of the module, the GC can compile the LLVM stack map into assembly code. (At the beginning, this information is not yet computed.)
 
+LLVMは、プラグインがモジュールのアセンブリコードの残りの部分の前後に任意のアセンブリコードを印刷することができます。モジュールの終了時に、GCは、アセンブリコードにLLVMスタックマップをコンパイルすることができます。 （開始時に、この情報がまだ計算されない。）
+
 Since AsmWriter and CodeGen are separate components of LLVM, a separate abstract base class and registry is provided for printing assembly code, the GCMetadaPrinter and GCMetadataPrinterRegistry. The AsmWriter will look for such a subclass if the GCStrategy sets UsesMetadata:
+
+AsmWriterとCodeGenはLLVMは、独立した抽象基底クラスとレジストリの別の構成要素であるため、印刷アセンブリコード、GCMetadaPrinterとGCMetadataPrinterRegistryために提供されていますGCStrategyがUsesMetadataを設定している場合AsmWriterは、そのようなサブクラスを探します：
 
 ```
 MyGC::MyGC() {
