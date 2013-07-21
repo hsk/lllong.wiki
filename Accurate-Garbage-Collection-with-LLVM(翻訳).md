@@ -1,7 +1,7 @@
 # Accurate Garbage Collection with LLVM(翻訳)
 
 - [イントロダクション](#introduction)
-    - [Goals and non-goals](#goals-and-non-goals)
+    - [ゴールおよび非ゴール](#goals-and-non-goals)
 - [はじめよう](#getting-started)
     - [コンパイラ中](#in-your-compiler)
     - [ランタイム内](#in-your-runtime)
@@ -35,17 +35,18 @@ Accurate garbage collectors do not suffer from any of these problems, but they c
 
 This document describes the mechanisms and interfaces provided by LLVM to support accurate garbage collection.
 
-## Goals and non-goals <a name="goals-and-non-goals"></a>
+## ゴールおよび非ゴール <a name="goals-and-non-goals"></a>
 
 LLVM’s intermediate representation provides garbage collection intrinsics that offer support for a broad class of collector models. For instance, the intrinsics permit:
 
-semi-space collectors
-mark-sweep collectors
-generational collectors
-reference counting
-incremental collectors
-concurrent collectors
-cooperative collectors
+- semi-space collectors
+- mark-sweep collectors
+- generational collectors
+- reference counting
+- incremental collectors
+- concurrent collectors
+- cooperative collectors
+
 We hope that the primitive support built into the LLVM IR is sufficient to support a broad class of garbage collected languages including Scheme, ML, Java, C#, Perl, Python, Lua, Ruby, other scripting languages, and more.
 
 However, LLVM does not itself provide a garbage collector — this should be part of your language’s runtime library. LLVM provides a framework for compile time code generation plugins. The role of these plugins is to generate code and data structures which conforms to the binary interface specified by the runtime library. This is similar to the relationship between LLVM and DWARF debugging info, for example. The difference primarily lies in the lack of an established standard in the domain of garbage collection — thus the plugins.
