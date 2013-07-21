@@ -108,7 +108,7 @@ LLVMが直接扱っていない追加の領域があります。
 
 - ランタイムを持つグローバルルートの登録。
 - ランタイムとスタックマップエントリの登録。
-- メモリを割り当てるためのプログラムで使用される機能には、コレクションのトリガ、など
+- メモリを割り当てや、コレクションのトリガ、などのプログラムで使用される関数群
 
 Computation or compilation of type maps, or registration of them with the runtime. These are used to crawl the heap for object references.
 In general, LLVM’s support for GC does not include features which can be adequately addressed with other features of the IR and does not specify a particular binary interface. On the plus side, this means that you should be able to integrate LLVM with an existing runtime. On the other hand, it leaves a lot of work for the developer of a novel language. However, it’s easy to get started quickly and scale up to a more sophisticated implementation as your compiler matures.
@@ -120,26 +120,51 @@ In general, LLVM’s support for GC does not include features which can be adequ
 
 Using a GC with LLVM implies many things, for example:
 
-Write a runtime library or find an existing one which implements a GC heap.
-Implement a memory allocator.
-Design a binary interface for the stack map, used to identify references within a stack frame on the machine stack.*
-Implement a stack crawler to discover functions on the call stack.*
-Implement a registry for global roots.
-Design a binary interface for type maps, used to identify references within heap objects.
-Implement a collection routine bringing together all of the above.
-Emit compatible code from your compiler.
-Initialization in the main function.
-Use the gc "..." attribute to enable GC code generation (or F.setGC("...")).
-Use @llvm.gcroot to mark stack roots.
-Use @llvm.gcread and/or @llvm.gcwrite to manipulate GC references, if necessary.
-Allocate memory using the GC allocation routine provided by the runtime library.
-Generate type maps according to your runtime’s binary interface.
-Write a compiler plugin to interface LLVM with the runtime library.*
-Lower @llvm.gcread and @llvm.gcwrite to appropriate code sequences.*
-Compile LLVM’s stack map to the binary form expected by the runtime.
-Load the plugin into the compiler. Use llc -load or link the plugin statically with your language’s compiler.*
-Link program executables with the runtime.
+LLVMでGCを使用すると、多くのことを意味します、たとえば：
+
+- Write a runtime library or find an existing one which implements a GC heap.
+    1. Implement a memory allocator.
+    2. Design a binary interface for the stack map, used to identify references within a stack frame on the machine stack.*
+    3. Implement a stack crawler to discover functions on the call stack.*
+    4. Implement a registry for global roots.
+    5. Design a binary interface for type maps, used to identify references within heap objects.
+    6. Implement a collection routine bringing together all of the above.
+- Emit compatible code from your compiler.
+    - Initialization in the main function.
+    - Use the gc "..." attribute to enable GC code generation (or F.setGC("...")).
+    - Use @llvm.gcroot to mark stack roots.
+    - Use @llvm.gcread and/or @llvm.gcwrite to manipulate GC references, if necessary.
+    - Allocate memory using the GC allocation routine provided by the runtime library.
+    - Generate type maps according to your runtime’s binary interface.
+- Write a compiler plugin to interface LLVM with the runtime library.*
+    - Lower @llvm.gcread and @llvm.gcwrite to appropriate code sequences.*
+    - Compile LLVM’s stack map to the binary form expected by the runtime.
+    - Load the plugin into the compiler. Use llc -load or link the plugin statically with your language’s compiler.*
+    - Link program executables with the runtime.
+
+- ランタイムライブラリを書くまたはGCヒープを実装し、既存のものを見つける。
+    1。メモリアロケータを実装します。
+    2。マシンのスタック上のスタックフレーム内の参照を識別するために使用されるスタックマップのバイナリインタフェース、*を設計
+    3。呼び出しスタック上で関数を検出するためのスタッククローラー。*を実装
+    4。グローバル根のレジストリを実装します。
+    5。ヒープオブジェクト内の参照を識別するために使用されるタイプのマップ、のバイナリインタフェースを設計します。
+    6。上記のすべてを結集収集ルーチンを実装します。
+- あなたのコンパイラから互換性のあるコードを発行する。
+     - 主な機能での初期化。
+     - GCを使用してください"..." GCのコード生成（またはF.setGCを（"..."））を有効にする属性。
+     - Use@llvm.gcrootスタックルートをマークします。
+     - 必要に応じてUse@llvm.gcreadおよび/または@は、GCの参照を操作するllvm.gcwrite。
+     - ランタイムライブラリが提供するGC割り当てルーチンを使用してメモリを割り当てます。
+     - あなたのランタイムのバイナリインタフェースに従って型マップを生成します。
+- ランタイムライブラリとのインターフェイスLLVMのコンパイラプラグインを書く*。
+     - 適切なコードシーケンスへLower@llvm.gcreadのand@llvm.gcwrite*。
+     - ランタイムが期待するバイナリ形式にLLVMのスタックマップをコンパイルします。
+     - コンパイラにプラグインをロードします。使用LLCをロードするか、またはあなたの言語のコンパイラで静的にプラグインをリンクします*
+     - ランタイムとリンクプログラムの実行可能ファイルを。
+
 To help with several of these tasks (those indicated with a *), LLVM includes a highly portable, built-in ShadowStack code generator. It is compiled into llc and works even with the interpreter and C backends.
+
+これらのタスク（それらは*で示された）のいくつかを支援するために、LLVMは、移植性の高い、ビルトインShadowStackコードジェネレータが含まれています。これは、LLCにコンパイルとインタプリタとCのバックエンドでも動作します。
 
 ## In your compiler  <a name="in-your-compiler"></a>
 
