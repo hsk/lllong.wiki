@@ -205,6 +205,8 @@ The shadow stack doesn’t imply a memory allocation algorithm. A semispace coll
 
 When it comes time to collect, however, your runtime needs to traverse the stack roots, and for this it needs to integrate with the shadow stack. Luckily, doing so is very simple. (This code is heavily commented to help you understand the data structure, but there are only 20 lines of meaningful code.)
 
+GCをする時ときは、しかし、あなたのランタイムはスタックルートを横断する必要があり、このために、それはシャドースタックと統合する必要があります。幸いにも、そうすることは非常に簡単です。 （このコードは重くて、データ構造を理解するためにコメントしましたが、意味のあるコードの行数は20行だけです。）
+
 ```
 /// @brief The map for a single function's stack frame.  One of these is
 ///        compiled as constant data into the executable for each function.
