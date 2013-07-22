@@ -159,12 +159,12 @@ LLVMでGCを使用すると、多くのことを意味します、たとえば�
 - ランタイムライブラリとのLLVMのインターフェイスとなるコンパイラプラグインを書く*
     -  @llvm.gcread と @llvm.gcwrite を適切なコードシーケンスへ落とす*
     -  ランタイムが期待するバイナリ形式にLLVMのスタックマップをコンパイルします
-    -  コンパイラにプラグインをロードします。使用LLCをロードするか、またはあなたの言語のコンパイラで静的にプラグインをリンクします*
-    -  ランタイムとリンクプログラムの実行可能ファイルを
+    -  コンパイラにプラグインをロードします。llc -loadを使うか、またはあなたの言語のコンパイラで静的にプラグインをリンクします*
+    -  プログラムの実行可能ファイルとランタイムをリンクします
 
 To help with several of these tasks (those indicated with a *), LLVM includes a highly portable, built-in ShadowStack code generator. It is compiled into llc and works even with the interpreter and C backends.
 
-これらのタスク（それらは*で示された）のいくつかを支援するために、LLVMは、移植性の高い、ビルトインShadowStackコードジェネレータが含まれています。これは、LLCにコンパイルとインタプリタとCのバックエンドでも動作します。
+これらのタスク（それらは*で示された）のいくつかを支援するために、LLVMは、移植性の高い、組み込みシャドウスタックコードジェネレータが含まれています。これは、llcでコンパイルされ、インタプリタとCのバックエンドでも動作します。
 
 ## In your compiler  <a name="in-your-compiler"></a>
 
@@ -172,7 +172,7 @@ To help with several of these tasks (those indicated with a *), LLVM includes a 
 
 To turn the shadow stack on for your functions, first call:
 
-あなたの機能のためにシャドウスタックをオンにするには、最初の呼び出し：
+あなたの関数のためにシャドウスタックをオンにするには、最初に:
 
 ```
 F.setGC("shadow-stack");
@@ -180,17 +180,17 @@ F.setGC("shadow-stack");
 
 for each function your compiler emits. Since the shadow stack is built into LLVM, you do not need to load a plugin.
 
-関数ごとにコンパイラが発行します。シャドウスタックはLLVMに組み込まれているので、プラグインをロードする必要はありません。
+を関数ごとにコンパイラ発行者が呼び出します。シャドウスタックはLLVMに組み込まれているので、プラグインをロードする必要はありません。
 
 Your compiler must also use @llvm.gcroot as documented. Don’t forget to create a root for each intermediate value that is generated when evaluating an expression. In h(f(), g()), the result of f() could easily be collected if evaluating g() triggers a collection.
 
 ドキュメント化されているように、コンパイラも @llvm.gcroot を使わなければなりません。式を評価するときに生成され、それぞれの中間値のルートを作成することを忘れないでください。
 
-g() の評価時のコレクションをトリガーする場合、h(f(), g())では、f()の結果を簡単に収集することができる。
+g() の評価時のコレクションをトリガーする場合、h(f(), g())では、f()の結果を簡単に収集することができます。
 
 There’s no need to use @llvm.gcread and @llvm.gcwrite over plain load and store for now. You will need them when switching to a more advanced GC.
 
-現在のところプレーンロードとストア経由で @llvm.gcwrite と @llvm.gcread を使用する必要はありません。より高度なGCに切り替えるときには、必要になります。
+現在のところプレーンなloadとstore経由で @llvm.gcwrite と @llvm.gcread を使用する必要はありません。より高度なGCに切り替えるときには、必要になります。
 
 ## In your runtime  <a name="in-your-runtime"></a>
 
