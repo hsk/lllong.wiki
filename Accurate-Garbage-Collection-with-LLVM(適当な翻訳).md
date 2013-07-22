@@ -1,4 +1,7 @@
-# Accurate Garbage Collection with LLVM(翻訳)
+LLVMで正確なガベージコレクション(適当な翻訳)
+
+この翻訳は、読む為に適当に訳した物です。
+原文 http://llvm.org/docs/GarbageCollection.html を見る参考程度で参照してください。
 
 - [イントロダクション](#introduction)
     - [ゴールおよび非ゴール](#goals-and-non-goals)
