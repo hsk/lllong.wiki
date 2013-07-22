@@ -311,7 +311,11 @@ void @llvm.gcroot(i8** %ptrloc, i8* %metadata)
 
 The llvm.gcroot intrinsic is used to inform LLVM that a stack variable references an object on the heap and is to be tracked for garbage collection. The exact impact on generated code is specified by a compiler plugin. All calls to llvm.gcroot must reside inside the first basic block.
 
+llvm.gcroot組み込み関数はスタック変数参照ヒープ上のオブジェクトとでは、ガベージコレクションのために追跡することがLLVMに通知するために使用されます。生成されたコード上の具体的な影響は、コンパイラプラグインで指定されます。 llvm.gcrootへのすべての呼び出しは、最初に基本的なブロック内に存在する必要があります。
+
 A compiler which uses mem2reg to raise imperative code using alloca into SSA form need only add a call to @llvm.gcroot for those variables which a pointers into the GC heap.
+
+これらの変数のために@llvm.gcrootの呼び出しを追加だけSSA形式にallocaをを必要とする使用が不可欠コードを高めるためmem2reg使用コンパイラGCヒープにどのポインタ。
 
 It is also important to mark intermediate values with llvm.gcroot. For example, consider h(f(), g()). Beware leaking the result of f() in the case that g() triggers a collection. Note, that stack variables must be initialized and marked with llvm.gcroot in function’s prologue.
 
@@ -321,6 +325,14 @@ The %metadata argument can be used to avoid requiring heap objects to have ‘is
 
 Consider the following fragment of Java code:
 
+それはllvm.gcrootと中間値をマークすることも重要です。例えば、（、F（）G（））をHを考える。 gは（）コレクションをトリガした場合には、F（）の結果を漏れ用心。注意、スタック変数が初期化され、関数のプロローグでllvm.gcrootでマークされなければならないこと。
+
+最初の引数は、allocaを命令またはallocaをのbitcastを参照値でなければなりません。第二には、ポインタに関連付けられている必要があり、メタデータへのポインタが含まれており、定数またはグローバル値アドレスである必要があります。ターゲットコレクタはタグを使用している場合、メタデータにNULLポインタを使用しています。
+
+％のメタデータ引数は、ヒープ·オブジェクト'は、ISA'ポインタまたはタグビットを有することが必要を避けるために使用することができる。 [Appel89、Goldberg91、Tolmach94]指定した場合、その値はスタックフレーム内のポインタの位置と一緒に追跡されます。
+
+Javaコードの次のフラグメントを考えてみます。
+
 ```
 {
   Object X;   // A null-initialized reference to an object
@@ -329,6 +341,8 @@ Consider the following fragment of Java code:
 ```
 
 This block (which may be located in the middle of a function or in a loop nest), could be compiled to this LLVM code:
+
+このブロックは（関数の途中で又はループネスト内に配置することができる）、このLLVMコードにコンパイルすることができる。
 
 ```
 Entry:
@@ -362,6 +376,10 @@ Some collectors need to be informed when the mutator (the program that needs gar
 
 Barriers often require access to the object pointer rather than the derived pointer (which is a pointer to the field within the object). Accordingly, these intrinsics take both pointers as separate arguments for completeness. In this snippet, %object is the object pointer, and %derived is the derived pointer:
 
+ミューテータ（ガベージコレクションが必要なプログラム）のいずれかからポインタを読み取るか、ヒープオブジェクトのフィールドへのポインタを書き込むときに、一部のコレクターは、通知する必要があります。これらのポイントで挿入されたコード断片はバリアを読んで、それぞれの障壁を書くと呼ばれています。実行する必要があるコードの量は、通常、任意の計算のクリティカルパス上にかなり小さくないので、バリアの全体的なパフォーマンスの影響は許容できます。
+
+障壁はしばしばむしろ派生ポインタ（オブジェクト内のフィールドへのポインタである）よりもオブジェクトポインタへのアクセスを必要とする。したがって、これらの組み込み関数は完全に別々の引数として両方のポインタを取る。このスニペットでは、％のオブジェクトは、オブジェクトのポインタで、派生％が派生ポインタです。
+
 ```
 ;; An array type.
 %class.Array = type { %class.Object, i32, [0 x %class.Object*] }
@@ -378,12 +396,23 @@ LLVM does not enforce this relationship between the object and derived pointer (
 
 The use of these intrinsics is naturally optional if the target GC does require the corresponding barrier. Such a GC plugin will replace the intrinsic calls with the corresponding load or store instruction if they are used.
 
+LLVMは、オブジェクトと派生ポインタ（プラグインかもしれないが）の間にこの関係を強制しません。しかし、それに違反珍しいコレクタであろう。
+
+ターゲットGCが対応するバリアを必要ない場合、これらの組み込み関数の使用は当然オプションです。それらが使用されている場合、このようなGCプラグインが対応するロードまたはストア命令との本質的な呼び出しに置き換えられます。
+
 ## Write barrier: llvm.gcwrite <a name="write-barrier-llvm-gcwrite"></a>
 
+```
 void @llvm.gcwrite(i8* %value, i8* %object, i8** %derived)
+```
+
 For write barriers, LLVM provides the llvm.gcwrite intrinsic function. It has exactly the same semantics as a non-volatile store to the derived pointer (the third argument). The exact code generated is specified by a compiler plugin.
 
 Many important algorithms require write barriers, including generational and concurrent collectors. Additionally, write barriers could be used to implement reference counting.
+
+書き込みバリアについては、LLVMはllvm.gcwrite組み込み関数が用意されています。それはまさに派生ポインタ（第三引数）には、不揮発性ストアと同じ意味を持つ。生成された正確なコードは、コンパイラプラグインで指定されます。
+
+多くの重要なアルゴリズムは、世代と同時コレクターを含むライト障壁を、必要とする。また、書き込み障壁が参照カウントを実装するために使用することができる。
 
 ## Read barrier: llvm.gcread <a name="read-barrier-llvm-gcread"></a>
 
@@ -395,6 +424,10 @@ For read barriers, LLVM provides the llvm.gcread intrinsic function. It has exac
 
 Read barriers are needed by fewer algorithms than write barriers, and may have a greater performance impact since pointer reads are more frequent than writes.
 
+読んバリアについては、LLVMはllvm.gcread組み込み関数が用意されています。それはまさに派生ポインタ（第二引数）からの非揮発性負荷と同じ意味を持っています。生成された正確なコードは、コンパイラプラグインで指定されます。
+
+読む障壁は書き込みバリアより少ないアルゴリズムによって必要とされ、ポインタ読み取り書き込みよりも頻繁にあるため、より高いパフォーマンスの影響を与える可能性があります。
+
 # GCプラグインの実装 <a name="implementing-a-collector-plugin"></a>
 
 User code specifies which GC code generation to use with the gc function attribute or, equivalently, with the setGC method of Function.
@@ -404,6 +437,14 @@ To implement a GC plugin, it is necessary to subclass llvm::GCStrategy, which ca
 This is not the appropriate place to implement a garbage collected heap or a garbage collector itself. That code should exist in the language’s runtime library. The compiler plugin is responsible for generating code which conforms to the binary interface defined by library, most essentially the stack map.
 
 To subclass llvm::GCStrategy and register it with the compiler:
+
+ユーザコードはどのGCのコード生成機能のsetGC方法で、同等に、GC関数属性で使用するか、を指定します。
+
+GCプラグインを実装するには、それが定型数行のコードで実現できサブクラスLLVM:: GCStrategy、する必要がある。 LLVMのインフラは、いくつかの重要なアルゴリズムへのアクセスを提供します。異論コレクターのために、すべてのことに変わりは、アセンブリコードにLLVMの計算スタックマップ（ランタイムライブラリによって期待されるバイナリ表現を使用して）コンパイルすることがあります。これはコードの約100行で達成することができる。
+
+これは、ガベージコレクトヒープまたはガベージコレクタ自体を実装するための適切な場所ではありません。そのコードは、言語のランタイムライブラリに存在する必要があります。コンパイラプラグインは最も本質ライブラリで定義されているバイナリインターフェイス、スタックマップに準拠したコードを生成するための責任があります。
+
+サブクラスでは、コンパイラでそれをLLVM:: GCStrategyとを登録するには、次のように
 
 ```
 // lib/MyGC/MyGC.cpp - Example LLVM GC plugin
@@ -433,6 +474,14 @@ No safe points are added to the code.
 The stack map is not compiled into the executable.
 Using the LLVM makefiles (like the sample project), this code can be compiled as a plugin using a simple makefile:
 
+この定型コレクタは何もしません。具体的には：
+
+llvm.gcreadコールは対応するロード命令に置き換えられます。
+llvm.gcwriteコールは対応するストア命令に置き換えられます。
+いいえセーフポイントは、コードに追加されません。
+スタックマップは実行可能ファイルにコンパイルされません。
+LLVMのmakefile（サンプルプロジェクトのような）を使用して、このコードは単純なmakefileを使用してプラグインとしてコンパイルすることができます：
+
 ```
 # lib/MyGC/Makefile
 
@@ -445,6 +494,7 @@ include $(LEVEL)/Makefile.common
 
 Once the plugin is compiled, code using it may be compiled using llc -load=MyGC.so (though MyGC.so may have some other platform-specific extension):
 
+プラグインがコンパイルされると、それを使用してコードをLLC-負荷を= MyGC.soを（MyGC.soが他のプラットフォーム固有の拡張子を持っているかもしれませんが）を使用してコンパイルすることがあります。
 ```
 $ cat sample.ll
 define void @f() gc "mygc" {
@@ -456,9 +506,14 @@ $ llvm-as < sample.ll | llc -load=MyGC.so
 
 It is also possible to statically link the collector plugin into tools, such as a language-specific compiler front-end.
 
+これは、静的な言語固有のコンパイラのフロントエンドなどのツール、にコレクタプラグインをリンクすることも可能です。
+
 ## 利用可能な機能の概要 <a name="overview-of-available-features"></a>
 
 GCStrategy provides a range of features through which a plugin may do useful work. Some of these are callbacks, some are algorithms that can be enabled, disabled, or customized. This matrix summarizes the supported (and planned) features and correlates them with the collection techniques which typically require them.
+
+GCStrategyはプラグインが有用な作業を行うことができますそれを通して機能の範囲を提供します。これらのいくつかは、コールバックされ、いくつかは、有効、無効、またはカスタマイズすることができるアルゴリズムです。この行列は、サポートされている（と予定）の機能をまとめたものと一般的に、それらを必要とするコレクションのテクニックとそれらを相関させる。
+
 
 Algorithm	Done	Shadow stack	refcount	mark- sweep	copying	incremental	threaded	concurrent
 stack map	✔	 	 	✘	✘	✘	✘	✘
@@ -481,25 +536,45 @@ obj	NO	 	 	?	?	?	?	?
 live analysis	NO	 	 	?	?	?	?	?
 register map	NO	 	 	?	?	?	?	?
 
-* Derived pointers only pose a hasard to copying collections.
-? denotes a feature which could be utilized if available.
-To be clear, the collection techniques above are defined as:
+- * Derived pointers only pose a hasard to copying collections.
+- ? denotes a feature which could be utilized if available.
+- To be clear, the collection techniques above are defined as:
 
-Shadow Stack
-The mutator carefully maintains a linked list of stack roots.
-Reference Counting
-The mutator maintains a reference count for each object and frees an object when its count falls to zero.
-Mark-Sweep
-When the heap is exhausted, the collector marks reachable objects starting from the roots, then deallocates unreachable objects in a sweep phase.
-Copying
-As reachability analysis proceeds, the collector copies objects from one heap area to another, compacting them in the process. Copying collectors enable highly efficient “bump pointer” allocation and can improve locality of reference.
-Incremental
-(Including generational collectors.) Incremental collectors generally have all the properties of a copying collector (regardless of whether the mature heap is compacting), but bring the added complexity of requiring write barriers.
-Threaded
-Denotes a multithreaded mutator; the collector must still stop the mutator (“stop the world”) before beginning reachability analysis. Stopping a multithreaded mutator is a complicated problem. It generally requires highly platform specific code in the runtime, and the production of carefully designed machine code at safe points.
-Concurrent
-In this technique, the mutator and the collector run concurrently, with the goal of eliminating pause times. In a cooperative collector, the mutator further aids with collection should a pause occur, allowing collection to take advantage of multiprocessor hosts. The “stop the world” problem of threaded collectors is generally still present to a limited extent. Sophisticated marking algorithms are necessary. Read barriers may be necessary.
-As the matrix indicates, LLVM’s garbage collection infrastructure is already suitable for a wide variety of collectors, but does not currently extend to multithreaded programs. This will be added in the future as there is interest.
+- Shadow Stack
+    - The mutator carefully maintains a linked list of stack roots.
+- Reference Counting
+    - The mutator maintains a reference count for each object and frees an object when its count falls to zero.
+- Mark-Sweep
+    - When the heap is exhausted, the collector marks reachable objects starting from the roots, then deallocates unreachable objects in a sweep phase.
+- Copying
+    - As reachability analysis proceeds, the collector copies objects from one heap area to another, compacting them in the process. Copying collectors enable highly efficient “bump pointer” allocation and can improve locality of reference.
+- Incremental
+    - (Including generational collectors.) Incremental collectors generally have all the properties of a copying collector (regardless of whether the mature heap is compacting), but bring the added complexity of requiring write barriers.
+- Threaded
+    - Denotes a multithreaded mutator; the collector must still stop the mutator (“stop the world”) before beginning reachability analysis. Stopping a multithreaded mutator is a complicated problem. It generally requires highly platform specific code in the runtime, and the production of carefully designed machine code at safe points.
+- Concurrent
+    - In this technique, the mutator and the collector run concurrently, with the goal of eliminating pause times. In a cooperative collector, the mutator further aids with collection should a pause occur, allowing collection to take advantage of multiprocessor hosts. The “stop the world” problem of threaded collectors is generally still present to a limited extent. Sophisticated marking algorithms are necessary. Read barriers may be necessary.
+    - As the matrix indicates, LLVM’s garbage collection infrastructure is already suitable for a wide variety of collectors, but does not currently extend to multithreaded programs. This will be added in the future as there is interest.
+
+- *派生ポインタのみコピーコレクションにhasardをもたらす。
+- ？可能であれば利用することができる機能である。
+- 明確にするために、上記の回収技術は、次のように定義されています：
+
+- シャドースタック
+     - ミューテータは慎重スタック根のリンクリストを保持しています。
+- 参照カウント
+     - ミューテータは、各オブジェクトの参照カウントを保持し、そのカウントがゼロに低下したときにオブジェクトを解放する。
+- マーク·スイープ
+     - ヒープが使い果たされると、コレクタは、スイープフェーズで到達不能オブジェクトの割り当てを解除した後、根から始まる到達可能なオブジェクトをマークします。
+- コピー
+     - 到達可能性解析が進むと、コレクタは、プロセスでそれらを圧縮し、1ヒープ領域から別のオブジェクトにコピーします。コピーコレクターは非常に効率的 "バンプポインタ"割り当てを有効にして、参照の局所性を向上させることができます。
+- インクリメンタル
+     - （。世代コレクターを含む）インクリメンタルコレクターは、一般的にコピー·コレクター（関係なく、成熟したヒープは圧縮されているかどうか）のすべてのプロパティを持っていますが、書き込みバリアを必要とする複雑さをもたらす。
+- スレッド
+     - マルチスレッドのミューテーターを示し、コレクターはまだ到達可能性解析を開始する前に、（ "​​世界を止める"）ミューテーターを停止する必要があります。マルチスレッドのミューテーターを停止すると、複雑な問題である。それは一般的に非常にプラットフォーム固有の実行時のコード、およびセーフポイントに慎重に設計されたマシンコードの生成を必要とします。
+- 同時
+     - この技術では、ミューテータとコレクタは休止時間をなくすことを目標に、並行して実行する。協力的なコレクターで、コレクションとミューテータさらなるエイズはポーズコレクションがマルチプロセッサホストを活用することができ、発生する必要があります。スレッドコレクターの "世界を止める"の問題は、まだ一般的には限られた範囲内に存在している。洗練されたマーキングアルゴリズムが必要である。障壁が必要になる場合がありますお読みください。
+     - 行列が示すように、LLVMのガベージコレクションのインフラはすでにコレクターの多種多様に適していますが、現在はマルチスレッドプログラムには適用されません。関心があるため、これは今後追加される。
 
 ## Computing stack maps <a name="computing-stack-maps"></a>
 
@@ -519,6 +594,23 @@ roots_size(): The count of roots in the function.
 
 To access the stack map, use GCFunctionMetadata::roots_begin() and -end() from the GCMetadataPrinter:
 
+
+LLVMは、自動的にスタックマップを計算します。 GCStrategyの最も重要な特徴の一つは、ランタイムライブラリによって期待されるバイナリ表現で実行可能ファイルにこの情報を収集することである。
+
+スタックマップは、モジュール内の各関数の各GCルートの場所とアイデンティティで構成されています。各ルートの場合：
+
+RootNum：ルートのインデックス。
+StackOffset：フレームポインタに対して相対的にオブジェクトのオフセット。
+RootMetadata：内因をthe@llvm.gcrootする％メタパラメータとして渡された値。
+また、全体としての機能のために：
+
+（）getFrameSize：関数の初期スタックフレーム全体のサイズ、
+任意の動的割り当てを占めていない。
+
+（）roots_size：関数内の根のカウント。
+
+スタックマップにアクセスするには、GCMetadataPrinterからGCFunctionMetadata:: roots_begin（）とエンド（）を使用します。
+
 ```
 for (iterator I = begin(), E = end(); I != E; ++I) {
   GCFunctionInfo *FI = *I;
@@ -537,6 +629,8 @@ for (iterator I = begin(), E = end(); I != E; ++I) {
 
 If the llvm.gcroot intrinsic is eliminated before code generation by a custom lowering pass, LLVM will compute an empty stack map. This may be useful for collector plugins which implement reference counting or a shadow stack.
 
+llvm.gcroot組み込み関数はカスタム降下パスでコード生成の前に解消されている場合は、LLVMは空のスタックマップを計算します。これは、参照カウントまたはシャドウスタックを実装するコレクタプラグインの役に立つかもしれません。
+
 ## Initializing roots to null: InitRoots <a name="initializing-roots-to-null-nitRoots"></a>
 
 ```
@@ -552,6 +646,14 @@ Since LLVM does not yet compute liveness information, there is no means of disti
 ## Custom lowering of intrinsics: CustomRoots, CustomReadBarriers, and CustomWriteBarriers <a name="custom-lowering-of-intrinsics-customroots-customreadbarriers-and-customwritebarriers"></a>
 
 For GCs which use barriers or unusual treatment of stack roots, these flags allow the collector to perform arbitrary transformations of the LLVM IR:
+
+設定すると、LLVMは、自動的に関数に入る時点でnullに各ルートを初期化します。これはほぼ確実にそれがクラッシュします訪れ初期化されていないポインタから、GCのスイープフェーズを、防ぐことができます。この初期化は、カスタム降下する前に、その2つは一緒に使用することができる起こる。
+
+LLVMはまだ活性情報を計算していないので、初期化された1から初期化されていないスタックルートを区別する手段がありません。したがって、この機能はすべてのGCプラグインによって使用されるべきである。これはデフォルトで有効になっています。
+
+組み込み関数の＃＃カスタム降下：CustomRoots、CustomReadBarriers、およびCustomWriteBarriersの<a name="custom-lowering-of-intrinsics-customroots-customreadbarriers-and-customwritebarriers">過去</ a>
+
+バリアまたはスタックのルートの異常な処置を使用するGCのために、これらのフラグは、コレクタがLLVM IRの任意の変換を実行することができます：
 
 ```
 class MyGC : public GCStrategy {
@@ -579,6 +681,19 @@ If CustomReadBarriers or CustomWriteBarriers are specified, then performCustomLo
 performCustomLowering must comply with the same restrictions as FunctionPass::runOnFunction Likewise, initializeCustomLowering has the same semantics as Pass::doInitialization(Module&)
 
 The following can be used as a template:
+
+これらのフラグのいずれかが設定されている場合は、LLVMは、対応する組み込み関数の降下、そのデフォルトを抑制し、その代わりにperformCustomLowering呼び出します。
+
+次のようにそれぞれの組み込み関数のLLVMのデフォルトアクションは、次のとおりです。
+
+llvm.gcroot：一人でそれを残す。コードジェネレータはそれを見る必要がありますまたはスタックマップが計算されることはありません。
+llvm.gcread：ロード命令に置き換えてください。
+llvm.gcwrite：ストア命令に置き換えてください。
+CustomReadBarriersまたはCustomWriteBarriersが指定されている場合、その後performCustomLowering対応する障壁を撤廃しなければなりません。
+
+performCustomLoweringはFunctionPassと同じ制限:: runOnFunction同様に従わなければならない、initializeCustomLoweringは峠と同じセマンティクス:: doInitializationを（モジュール＆）があります
+
+以下のテンプレートとして使用することができる。
 
 ```
 #include "llvm/IR/Module.h"
@@ -647,8 +762,13 @@ MyGC::MyGC()  {
                    | 1 << GC::PreCall
                    | 1 << GC::PostCall;
 }
+```
+
 It can then use the following routines to access safe points.
 
+その後、安全なアクセスポイントに次のルーチンを使用することができます。
+
+```
 for (iterator I = begin(), E = end(); I != E; ++I) {
   GCFunctionInfo *MD = *I;
   size_t PointCount = MD->size();
