@@ -621,6 +621,8 @@ bool MyGC::performCustomLowering(Function &F) {
 
 LLVM can compute four kinds of safe points:
 
+LLVMは、セーフポイントの4種類を計算することができます:
+
 ```
 namespace GC {
   /// PointKind - The type of a collector-safe point.
@@ -635,6 +637,8 @@ namespace GC {
 ```
 
 A collector can request any combination of the four by setting the NeededSafePoints mask:
+
+コレクタはNeededSafePointsマスクを設定することにより、4の任意の組み合わせを要求することができます：
 
 ```
 MyGC::MyGC()  {
@@ -663,6 +667,12 @@ Threaded programs generally require Loop safe points to guarantee that the appli
 
 Threaded collectors may also require Return and PreCall safe points to implement “stop the world” techniques using self-modifying code, where it is important that the program not exit the function without reaching a safe point (because only the topmost function has been patched).
 
+関数はサブルーチンの呼び出し中に中断されたとき、これらは瞬間に対応以来、ほぼすべてのコレクタは、PostCallセーフポイントを必要とします。
+
+スレッド化されたプログラムは、一般的にそれは関数呼び出しが含まれていない長時間実行ループを実行されている場合でもループセーフポイントは、アプリケーションが制限時間内で安全なポイントに到達することを保証する必要があります。
+
+スレッド·コレクターはまたリターンとprecallがセーフポイントを実装する必要があり、それが（唯一の最上位の機能にパッチが適用されているので）、プログラムがセーフポイントに到達することなく、機能を終了しないことが重要で、自己修正コードを使用して技術、"世界を止める" 。
+
 ## アセンブリコードの発行: GCMetadataPrinter <a name="emitting-assembly-code-gcmetadataprinter"></a>
 
 LLVM allows a plugin to print arbitrary assembly code before and after the rest of a module’s assembly code. At the end of the module, the GC can compile the LLVM stack map into assembly code. (At the beginning, this information is not yet computed.)
@@ -682,6 +692,10 @@ MyGC::MyGC() {
 This separation allows JIT-only clients to be smaller.
 
 Note that LLVM does not currently have analogous APIs to support code generation in the JIT, nor using the object writers.
+
+この分離は、JITのみのクライアントは小さくなることができます。
+
+LLVMは現在JITのコード生成をサポートするために、類似したAPIを持っていないことに注意し、また、オブジェクトライターを使用。
 
 ```
 // lib/MyGC/MyGCPrinter.cpp - Example LLVM GC printer
@@ -707,6 +721,8 @@ namespace {
 ```
 
 The collector should use AsmPrinter and TargetAsmInfo to print portable assembly code to the std::ostream. The collector itself contains the stack map for the entire module, and may access the GCFunctionInfo using its own begin() and end() methods. Here’s a realistic example:
+
+コレクタの std::ostream にポータブルなアセンブリコードをprintするためにAsmPrinterとTargetAsmInfoを使用する必要があります。コレクタ自体はモジュール全体のスタックマップが含まれており、その自身始まる使用GCFunctionInfo()とend()メソッドにアクセスすることができます。ここに現実的な例を示します：
 
 ```
 #include "llvm/CodeGen/AsmPrinter.h"
