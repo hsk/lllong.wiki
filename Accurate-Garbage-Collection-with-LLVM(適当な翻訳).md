@@ -641,17 +641,15 @@ MyGC::MyGC() {
 
 When set, LLVM will automatically initialize each root to null upon entry to the function. This prevents the GC’s sweep phase from visiting uninitialized pointers, which will almost certainly cause it to crash. This initialization occurs before custom lowering, so the two may be used together.
 
+設定すると、LLVMは、自動的に関数に入る時点でnullに各ルートを初期化します。これはほぼ確実にそれがクラッシュします訪れ初期化されていないポインタから、GCのスイープフェーズを、防ぐことができます。この初期化は、カスタム降下する前に、その2つは一緒に使用することができる起こる。
+
 Since LLVM does not yet compute liveness information, there is no means of distinguishing an uninitialized stack root from an initialized one. Therefore, this feature should be used by all GC plugins. It is enabled by default.
+
+LLVMはまだ活性情報を計算していないので、初期化された1から初期化されていないスタックルートを区別する手段がありません。したがって、この機能はすべてのGCプラグインによって使用されるべきである。これはデフォルトで有効になっています。
 
 ## Custom lowering of intrinsics: CustomRoots, CustomReadBarriers, and CustomWriteBarriers <a name="custom-lowering-of-intrinsics-customroots-customreadbarriers-and-customwritebarriers"></a>
 
 For GCs which use barriers or unusual treatment of stack roots, these flags allow the collector to perform arbitrary transformations of the LLVM IR:
-
-設定すると、LLVMは、自動的に関数に入る時点でnullに各ルートを初期化します。これはほぼ確実にそれがクラッシュします訪れ初期化されていないポインタから、GCのスイープフェーズを、防ぐことができます。この初期化は、カスタム降下する前に、その2つは一緒に使用することができる起こる。
-
-LLVMはまだ活性情報を計算していないので、初期化された1から初期化されていないスタックルートを区別する手段がありません。したがって、この機能はすべてのGCプラグインによって使用されるべきである。これはデフォルトで有効になっています。
-
-組み込み関数の＃＃カスタム降下：CustomRoots、CustomReadBarriers、およびCustomWriteBarriersの<a name="custom-lowering-of-intrinsics-customroots-customreadbarriers-and-customwritebarriers">過去</ a>
 
 バリアまたはスタックのルートの異常な処置を使用するGCのために、これらのフラグは、コレクタがLLVM IRの任意の変換を実行することができます：
 
@@ -671,29 +669,31 @@ public:
 
 If any of these flags are set, then LLVM suppresses its default lowering for the corresponding intrinsics and instead calls performCustomLowering.
 
+これらのフラグのいずれかが設定されている場合は、LLVMは、対応する組み込み関数の降下、そのデフォルトを抑制し、その代わりにperformCustomLowering呼び出します。
+
 LLVM’s default action for each intrinsic is as follows:
+
+次のようにそれぞれの組み込み関数のLLVMのデフォルトアクションは、次のとおりです。
 
 llvm.gcroot: Leave it alone. The code generator must see it or the stack map will not be computed.
 llvm.gcread: Substitute a load instruction.
 llvm.gcwrite: Substitute a store instruction.
-If CustomReadBarriers or CustomWriteBarriers are specified, then performCustomLowering must eliminate the corresponding barriers.
-
-performCustomLowering must comply with the same restrictions as FunctionPass::runOnFunction Likewise, initializeCustomLowering has the same semantics as Pass::doInitialization(Module&)
-
-The following can be used as a template:
-
-これらのフラグのいずれかが設定されている場合は、LLVMは、対応する組み込み関数の降下、そのデフォルトを抑制し、その代わりにperformCustomLowering呼び出します。
-
-次のようにそれぞれの組み込み関数のLLVMのデフォルトアクションは、次のとおりです。
 
 llvm.gcroot：一人でそれを残す。コードジェネレータはそれを見る必要がありますまたはスタックマップが計算されることはありません。
 llvm.gcread：ロード命令に置き換えてください。
 llvm.gcwrite：ストア命令に置き換えてください。
+
+If CustomReadBarriers or CustomWriteBarriers are specified, then performCustomLowering must eliminate the corresponding barriers.
+
 CustomReadBarriersまたはCustomWriteBarriersが指定されている場合、その後performCustomLowering対応する障壁を撤廃しなければなりません。
+
+performCustomLowering must comply with the same restrictions as FunctionPass::runOnFunction Likewise, initializeCustomLowering has the same semantics as Pass::doInitialization(Module&)
 
 performCustomLoweringはFunctionPassと同じ制限:: runOnFunction同様に従わなければならない、initializeCustomLoweringは峠と同じセマンティクス:: doInitializationを（モジュール＆）があります
 
-以下のテンプレートとして使用することができる。
+The following can be used as a template:
+
+以下のテンプレートとして使用することができる:
 
 ```
 #include "llvm/IR/Module.h"
