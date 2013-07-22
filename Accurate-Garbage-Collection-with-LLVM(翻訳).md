@@ -130,6 +130,13 @@ LLVMでGCを使用すると、多くのことを意味します、たとえば�
     4. Implement a registry for global roots.
     5. Design a binary interface for type maps, used to identify references within heap objects.
     6. Implement a collection routine bringing together all of the above.
+- ランタイムライブラリを書くまたはGCヒープを実装し、既存のものを見つける.
+    1.  メモリアロケータを実装します
+    2.  マシンのスタック上のスタックフレーム内の参照を識別するために使用されるスタックマップのバイナリインタフェースを設計*
+    3. コールスタック上で関数を検出するためのスタッククローラーを実装*
+    4. グローバルルートのレジストリを実装します。
+    5. ヒープオブジェクト内の参照を識別するために使用されるタイプのマップ、のバイナリインタフェースを設計します。
+    6. 上記のすべてを纏めたコレクションルーチンを実装します。
 - Emit compatible code from your compiler.
     - Initialization in the main function.
     - Use the gc "..." attribute to enable GC code generation (or F.setGC("...")).
@@ -137,29 +144,20 @@ LLVMでGCを使用すると、多くのことを意味します、たとえば�
     - Use @llvm.gcread and/or @llvm.gcwrite to manipulate GC references, if necessary.
     - Allocate memory using the GC allocation routine provided by the runtime library.
     - Generate type maps according to your runtime’s binary interface.
+- コンパイラから互換性のあるコードを発行する
+    -  メイン関数で初期化
+    -  GCを有効にする属性"..."を使用してGCのコード生成（または F.setGC("..."))
+    -  @llvm.gcrootを使いスタックルートをマークします
+    - 必要に応じてGCの参照を操作する@llvm.gcreadまたは/および@llvm.gcwriteを使う
+    - ランタイムライブラリが提供するGC割り当てルーチンを使用してメモリを割り当てます
+    - あなたのランタイムのバイナリインタフェースに従って型マップを生成します
 - Write a compiler plugin to interface LLVM with the runtime library.*
     - Lower @llvm.gcread and @llvm.gcwrite to appropriate code sequences.*
     - Compile LLVM’s stack map to the binary form expected by the runtime.
     - Load the plugin into the compiler. Use llc -load or link the plugin statically with your language’s compiler.*
     - Link program executables with the runtime.
-
-
-- ランタイムライブラリを書くまたはGCヒープを実装し、既存のものを見つける.
-    1.  メモリアロケータを実装します
-    2.  マシンのスタック上のスタックフレーム内の参照を識別するために使用されるスタックマップのバイナリインタフェース、*を設計
-    3. 呼び出しスタック上で関数を検出するためのスタッククローラー。*を実装
-    4. グローバル根のレジストリを実装します。
-    5. ヒープオブジェクト内の参照を識別するために使用されるタイプのマップ、のバイナリインタフェースを設計します。
-    6. 上記のすべてを結集収集ルーチンを実装します。
-- あなたのコンパイラから互換性のあるコードを発行する
-    -  主な機能での初期化
-    -  GCを使用してください"..." GCのコード生成（またはF.setGCを（"..."））を有効にする属性
-    -  Use@llvm.gcrootスタックルートをマークします
-    - 必要に応じてUse@llvm.gcreadおよび/または@は、GCの参照を操作するllvm.gcwrite
-    - ランタイムライブラリが提供するGC割り当てルーチンを使用してメモリを割り当てます
-    - あなたのランタイムのバイナリインタフェースに従って型マップを生成します
-- ランタイムライブラリとのインターフェイスLLVMのコンパイラプラグインを書く*
-    -  適切なコードシーケンスへLower@llvm.gcreadのand@llvm.gcwrite*
+- ランタイムライブラリとのLLVMのインターフェイスとなるコンパイラプラグインを書く*
+    -  @llvm.gcread と @llvm.gcwrite を適切なコードシーケンスへ落とす*
     -  ランタイムが期待するバイナリ形式にLLVMのスタックマップをコンパイルします
     -  コンパイラにプラグインをロードします。使用LLCをロードするか、またはあなたの言語のコンパイラで静的にプラグインをリンクします*
     -  ランタイムとリンクプログラムの実行可能ファイルを
