@@ -51,3 +51,11 @@ The stack map functionality described in this document is separate from the func
 
 
 google: この文書に記載されたスタックマップの機能はで説明した機能とは別の は：ref： `スタックmap`。GCFunctionMetadataはまた、「スタックマップ」と考えることができる固有のGCRootによって捕捉収集ヒープへのポインタの位置を提供します。上記で定義されたスタックマップとは異なり、GCFunctionMetadataスタックマップインタフェースは、命令アドレスと任意の型のライブレジスタ値を関連付けるための方法を提供していません。また、その結果、スタックマップの形式を指定しません。ここで説明するスタックマップは、潜在的にガベージコレクションの実行時 ​​に、より豊かな情報を提供することもできますが、その使用方法は、本書で説明されることはありません。
+
+
+
+# Stack Map Section<a name="stack-map"></a>
+
+A JIT compiler can easily access this section by providing its own memory manager via the LLVM C API LLVMCreateSimpleMCJITMemoryManager(). When creating the memory manager, the JIT provides a callback: LLVMMemoryManagerAllocateDataSectionCallback(). When LLVM creates this section, it invokes the callback and passes the section name. The JIT can record the in-memory address of the section at this time and later parse it to recover the stack map data.
+
+On Darwin, the stack map section name is “__llvm_stackmaps”. The segment name is “__LLVM_STACKMAPS”.
