@@ -47,7 +47,7 @@ google: ここで説明する組み込み関数は、現在参照して、オー
 
 The stack map functionality described in this document is separate from the functionality described in :ref:`stack-map`. GCFunctionMetadata provides the location of pointers into a collected heap captured by the GCRoot intrinsic, which can also be considered a "stack map". Unlike the stack maps defined above, the GCFunctionMetadata stack map interface does not provide a way to associate live register values of arbitrary type with an instruction address, nor does it specify a format for the resulting stack map. The stack maps described here could potentially provide richer information to a garbage collecting runtime, but that usage will not be discussed in this document.
 
-スタックマップ機能は含まれている、このドキュメント内は、分けられている、機能の説明から、stackmapの。GCFunctionMetadataプロバイドしている。位置情報を、ポインタの、コレクトされたヒープ内にキャプチャされた、GCRoot intrinsicから、which できるalso be "stack map"コンシダーと。にてないstackmapsの定義はabove、このarbitrary型、インストラクションアドレスとともに、norはこれ、特殊なフォーマット、結果のスタックマップから。スタックマップはここで説明していた、ガーベジコレクションをランタイムにリッチな情報ポテンシャルがあるできることを、しかし使い方は考察されてない。このドキュメントで。
+スタックマップ機能は含まれている、このドキュメント内は、分けられている、機能の説明から、[スタックマップの章](#stack-map-section)の。GCFunctionMetadataプロバイドしている。位置情報を、ポインタの、コレクトされたヒープ内にキャプチャされた、GCRoot intrinsicから、which できるalso be "stack map"コンシダーと。にてないstackmapsの定義はabove、このarbitrary型、インストラクションアドレスとともに、norはこれ、特殊なフォーマット、結果のスタックマップから。スタックマップはここで説明していた、ガーベジコレクションをランタイムにリッチな情報ポテンシャルがあるできることを、しかし使い方は考察されてない。このドキュメントで。
 
 
 google: この文書に記載されたスタックマップの機能はで説明した機能とは別の は：ref： `スタックmap`。GCFunctionMetadataはまた、「スタックマップ」と考えることができる固有のGCRootによって捕捉収集ヒープへのポインタの位置を提供します。上記で定義されたスタックマップとは異なり、GCFunctionMetadataスタックマップインタフェースは、命令アドレスと任意の型のライブレジスタ値を関連付けるための方法を提供していません。また、その結果、スタックマップの形式を指定しません。ここで説明するスタックマップは、潜在的にガベージコレクションの実行時 ​​に、より豊かな情報を提供することもできますが、その使用方法は、本書で説明されることはありません。
